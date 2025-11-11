@@ -60,7 +60,7 @@ module.exports = function (app) {
     //Approve a skill thats sent in the body as skillforaproval to the api
     adminRoute.post('/approveskill', async function (req, res)  {
     	var skillforapproval = req.body;
-    	var approvecollection = await ApprovableSkill.find( {} , async function(err, approvecollection) {
+        var approvecollection = await ApprovableSkill.find( {} ).exec(async function(err, approvecollection) {
     		if(err) throw err;
     		else return approvecollection;
     	});
@@ -163,7 +163,7 @@ module.exports = function (app) {
 
     		for(var i=0; i<lastdependency.parents.length; i++)
     		{
-    			var lastdependencyParent =  await Skill.find( { name : lastdependency.parents[i] } , async function(err, lastdependencyParent){
+                            var lastdependencyParent =  await Skill.find( { name : lastdependency.parents[i] } ).exec(async function(err, lastdependencyParent){
     				if(err) throw err;
     				else return lastdependencyParent;
     			});
@@ -189,7 +189,7 @@ module.exports = function (app) {
 
         var globalTree = await Tree.findOne({
                     "name": data.name
-            }, function (err, tree) {
+            }).exec(function (err, tree) {
                     if (err) throw err;
             return tree;
         });
@@ -198,18 +198,18 @@ module.exports = function (app) {
         globalTree.focusArea = data.focusArea;
     	globalTree.description = data.description;
         globalTree.skillNames = sn;
-        globalTree.save(function (err) {if (err) throw err;});
+        await globalTree.save();
 
-        User.find({} , (err, users) => {
+        User.find({} ).exec((err, users) => {
             if (err) throw err;
 
-            users.map(user => {
+            users.map(async user => {
                 if (user.trees.find(obj => obj.name == data.name) != undefined) {
                     user.trees.find(obj => obj.name == data.name).focusArea = data.focusArea;
     				user.trees.find(obj => obj.name == data.name).description = data.description;
                     user.trees.find(obj => obj.name == data.name).skillNames = sn;
 
-                    user.save(function (err) {if (err) throw err;});
+                    await user.save();
                 }
             })
         });
@@ -228,7 +228,7 @@ module.exports = function (app) {
 
     		parent.children = parent.children.filter(obj => obj.name != skill.name);
 
-    		parent.save(function (err) {if (err) throw err;});
+    		await parent.save();
     	}
 
     	for (var i = 0; i < skill.children.length; ++i) {
@@ -236,7 +236,7 @@ module.exports = function (app) {
 
     		child.parents = child.parents.filter(obj => obj != skill.name);
 
-    		child.save(function (err) {if (err) throw err;});
+    		await child.save();
     	}
 
     	skill.name = data.name;
@@ -252,9 +252,9 @@ module.exports = function (app) {
 
     	if (data.maxPoint < skill.achievedPoint) skill.achievedPoint = data.maxPoint;
 
-    	skill.save(function (err) {if (err) throw err;});
+    	await skill.save();
 
-    	User.find({} , async function (err, users) {
+            User.find({} ).exec(async function (err, users) {
             if (err) throw err;
 
             users.map(async function (user)  {
@@ -311,7 +311,7 @@ module.exports = function (app) {
     				if (data.maxPoint < userSkill.achievedPoint) userSkill.achievedPoint = data.maxPoint;
 
     				//user.skills.find(obj => obj.name == data.name) = skill;
-    				user.save(function (err) {if (err) throw err;});
+    				await user.save();
     			}
             })
         })
@@ -327,7 +327,7 @@ module.exports = function (app) {
 
         var globalTree = await Tree.findOne({
             name: data.name
-        }, function(err, tree) {
+        }).exec(function(err, tree) {
             if (err) throw err;
     		return tree;
         });
@@ -336,7 +336,7 @@ module.exports = function (app) {
             var tree = await ApprovableTree.findOne({
                 username: data.username,
                 name: data.name
-            }, function(err, tree) {
+            }).exec(function(err, tree) {
                 if (err) throw err;
                 return tree;
             });
@@ -348,7 +348,7 @@ module.exports = function (app) {
                 skillNames: tree.skillNames
             });
 
-            newTree.save(function (err) {if (err) throw err;});
+            await newTree.save();
 
             await ApprovableTree.remove({ // delete ALL trees from approve with this name
                 name: data.name
@@ -366,7 +366,7 @@ module.exports = function (app) {
                 username: data.username,
                 skillName: data.skillName,
                 name: data.name
-            }, function(err, training) {
+            }).exec(function(err, training) {
                 if (err) throw err;
                 return training;
             });
@@ -381,13 +381,13 @@ module.exports = function (app) {
                 language: training.language
             });
 
-            globalSkill.save(function (err) {if (err) throw err;});
+            await globalSkill.save();
 
-            User.find({} , (err, users) => {
-                if (err) throw err;
+        User.find({} ).exec((err, users) => {
+            if (err) throw err;
 
-                users.map(user => {
-                    if (user.skills.find(obj => obj.name == data.skillName) != undefined) {
+            users.map(async user => {
+                if (user.skills.find(obj => obj.name == data.skillName) != undefined) {
                         user.skills.find(obj => obj.name == data.skillName).trainings.push({
                             name: training.name,
                             level: training.level,
@@ -398,7 +398,7 @@ module.exports = function (app) {
                             language: training.language
                         });
 
-                        user.save(function (err) {if (err) throw err;});
+                        await user.save();
                     }
                 })
             });
@@ -411,19 +411,19 @@ module.exports = function (app) {
 
     //drops the offers from global skills. Needed if we delete users
     adminRoute.post('/dropoffers', async function (req, res) {
-    	Skill.find({} , (err, skills) => {
+            Skill.find({} ).exec((err, skills) => {
     		if(err) console.log("error");
-    		skills.map(skill => {
-    			skill.offers = [];
-    			skill.save(  function (err) {if (err) throw err;} );
-    		})
+                skills.map(async skill => {
+                        skill.offers = [];
+                        await skill.save();
+                })
     	})
     });
 
     adminRoute.post('/setadmin', async function (req, res) {
-    	User.findOne({
+        User.findOne({
             username: req.body.username
-        }, function(err, user) {
+        }).exec(async function(err, user) {
             if (err) throw err;
 
             if (!user) {
@@ -434,7 +434,7 @@ module.exports = function (app) {
             } else if (user) {
     			if (req.body.give) user.admin = true;
     			else user.admin = false;
-    			user.save(function (err) {if (err) throw err;});
+                        await user.save();
 
     			res.json({
     				success: true
@@ -450,7 +450,7 @@ module.exports = function (app) {
     //DELETE FUNCTIONS, to be separated in a delete.js file or smth
 
     adminRoute.post('/deleteUser', async function (req,res){
-    	User.deleteOne( {username: request.body.username }  , function (err) {
+        User.deleteOne( {username: request.body.username }  ).exec(function (err) {
     		if (err) throw err;
     		else res.json({
     			success: true,

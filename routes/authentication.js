@@ -21,20 +21,14 @@ module.exports = function (app) {
     	if (!user) { // if new user
     		var hashData = pbkdf2.hashPassword(req.body.password);
 
-    		var focusAreaTrees = await Tree.find({focusArea: req.body.focusArea}, {_id: 0, name: 1}, function (err, trees) {
-    							if (err) throw err;
-    							return trees;
-    						});
+                var focusAreaTrees = await Tree.find({focusArea: req.body.focusArea}, {_id: 0, name: 1});
 
     		for (var i = 0; i < focusAreaTrees.length; ++i) {
     			focusAreaTrees[i] = focusAreaTrees[i].name; //	lehet enelkul?
     		}
 
-    		// get all categories from db
-    		var categories = await Category.find({}, function (err, categories) {
-    							if (err) throw err;
-    							return categories;
-    						});
+                // get all categories from db
+                var categories = await Category.find({});
 
     		var newUser = new User({
     			username: req.body.username,
@@ -48,22 +42,21 @@ module.exports = function (app) {
     			willingToTeach: req.body.willingToTeach*/
     		});
 
-    		newUser.save(function(err) {
-    			if (err) throw err;
+    		await newUser.save();
 
-    			const payload = {
-    				username: req.body.username,
-    			};
-    			var token = jwt.sign(payload, app.get('superSecret'), {
-    				expiresIn: '1d' // expires in 1 hour
-    			});
+		const payload = {
+			username: req.body.username,
+		};
+		var token = jwt.sign(payload, app.get('superSecret'), {
+			expiresIn: '1d' // expires in 1 hour
+		});
 
-    			// return the information including token as JSON
-    			res.json({
-    				success: true,
-    				token: token,
-    			});
-    		});
+		// return the information including token as JSON
+		res.json({
+			success: true,
+			token: token,
+		});
+
     	} else { // if user already exists
     		res.json({
     			success: false
@@ -75,7 +68,7 @@ module.exports = function (app) {
         // find the user
         User.findOne({
             username: req.body.username
-        }, function(err, user) {
+        }).exec(function(err, user) {
             if (err) throw err;
 
             if (!user) {

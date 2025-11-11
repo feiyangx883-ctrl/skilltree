@@ -60,7 +60,7 @@ module.exports = function (app) {
     			delete user.hashData;
 
     			if (user.mainTree == undefined) { // first login
-    				var trees = await Tree.find({}, function (err, trees) {
+                            var trees = await Tree.find({}).exec(function (err, trees) {
     									if (err) throw err;
     									return trees;
     								});
@@ -69,17 +69,17 @@ module.exports = function (app) {
     			}
 
                 if (user.admin) {
-                    var trees = await ApprovableTree.find({}, function(err, trees) {
+                    var trees = await ApprovableTree.find({}).exec(function(err, trees) {
         		        if (err) throw err;
         				return trees;
         		    });
 
-                    var skills = await ApprovableSkill.find({}, function(err, skills) {
+                    var skills = await ApprovableSkill.find({}).exec(function(err, skills) {
         		        if (err) throw err;
         				return skills;
         		    });
 
-                    var trainings = await ApprovableTraining.find({}, function(err, trainings) {
+                    var trainings = await ApprovableTraining.find({}).exec(function(err, trainings) {
         		        if (err) throw err;
         				return trainings;
         		    });
@@ -94,9 +94,9 @@ module.exports = function (app) {
 
     // getting the skilldata of a skillname (used for offers)
     protectedRoute.get('/offers', function(req, res) {
-    	Skill.findOne({
-    		name: req.body.name
-    	}, async function(err, skilldata) {
+        Skill.findOne({
+                name: req.body.name
+        }).exec(async function(err, skilldata) {
     		if(err) throw err;
 
     		if(!skilldata){
@@ -114,7 +114,7 @@ module.exports = function (app) {
 
     // getting the skilldata of a skillname (used for offers)
     protectedRoute.get('/skillsforapproval', function(req, res) {
-    	ApprovableSkill.find({} , async function(err, skillsforapproval) {
+            ApprovableSkill.find({} ).exec(async function(err, skillsforapproval) {
     		if(err) throw err;
 
     		if(skillsforapproval !== undefined){
@@ -131,12 +131,12 @@ module.exports = function (app) {
     // Search for users to view by name
     protectedRoute.post('/searchUsersByName', async function (req, res) {
     		var data = req.body;
-    		var foundUsers = await User.find({
-    					"username": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
-    			}, function (err, user) {
-    					if (err) throw err;
-    			return user;
-    		});
+        var foundUsers = await User.find({
+                                        "username": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
+                        }).exec(function (err, user) {
+                                        if (err) throw err;
+                        return user;
+                });
     		var resUsers = [];
     		for (var i = 0; i < foundUsers.length; i++) {
     			resUsers[i] = {name: foundUsers[i].username};
@@ -153,12 +153,12 @@ module.exports = function (app) {
             user = user.toObject();
             var foundUserSkills = user.skills.filter(obj => obj.name.match(new RegExp(".*" + data.value + ".*", "i")) != null);
 
-            var foundGlobalSkills = await Skill.find({
-                "name": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
-            }, function (err, skills) {
-                if (err) throw err;
-                return skills;
-            });
+        var foundGlobalSkills = await Skill.find({
+            "name": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
+        }).exec(function (err, skills) {
+            if (err) throw err;
+            return skills;
+        });
 
             var resSkills = [];
             for (var i = 0; foundUserSkills != undefined && i < foundUserSkills.length; i++) {
@@ -190,12 +190,12 @@ module.exports = function (app) {
     // Search for trees to add while typing
     protectedRoute.post('/searchTreesByName', async function (req, res) {
     		var data = req.body;
-    		var foundTrees = await Tree.find({
-    					"name": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
-    			}, function (err, tree) {
-    					if (err) throw err;
-    			return tree;
-    		});
+        var foundTrees = await Tree.find({
+                                        "name": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
+                        }).exec(function (err, tree) {
+                                        if (err) throw err;
+                        return tree;
+                });
     		var resTrees = [];
     		for (var i = 0; i < foundTrees.length; i++) {
     			resTrees[i] = {name: foundTrees[i].name};
@@ -208,11 +208,11 @@ module.exports = function (app) {
     protectedRoute.post('/getPublicUserData', async function (req, res) {
     		var data = req.body;
         var foundUsers = await User.find({
-    					"username": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
-    			}, 'username mainTree willingToTeach teachingDay teachingTime location focusArea skills trees', function (err, user) {
-    					if (err) throw err;
-    			return user;
-    		});
+                                        "username": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
+                        }, 'username mainTree willingToTeach teachingDay teachingTime location focusArea skills trees').exec(function (err, user) {
+                                        if (err) throw err;
+                        return user;
+                });
     		res.json(foundUsers);
     });
 
@@ -220,11 +220,11 @@ module.exports = function (app) {
     protectedRoute.post('/getPublicTreeData', async function (req, res) {
     		var data = req.body;
         var foundTrees = await Tree.find({
-    					"name": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
-    			}, function (err, tree) {
-    					if (err) throw err;
-    			return tree;
-    		});
+                                        "name": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
+                        }).exec(function (err, tree) {
+                                        if (err) throw err;
+                        return tree;
+                });
         res.json(foundTrees);
     });
 
@@ -234,14 +234,14 @@ module.exports = function (app) {
     		var outData = []; // this is required, because adding a new param to a queried mongo object bugs rn.
     		var outUsers = []; // array of users that have the skill.
         var foundSkills = await Skill.find({
-    				"name": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
-    		}, 'name categoryName description descriptionWikipediaURL pointDescription', function(err, skill) {
-    				if (err) throw err;
-    				return skill;
-    		});
+                                "name": {$regex : ".*" + data.value + ".*", '$options' : 'i'}
+                }, 'name categoryName description descriptionWikipediaURL pointDescription').exec(function(err, skill) {
+                                if (err) throw err;
+                                return skill;
+                });
     		for (var s = 0; s < foundSkills.length; s++) {
     			foundSkills[s].users = [];
-    			var foundUsers = await User.find({}, 'username skills', function(err, user) {
+                            var foundUsers = await User.find({}, 'username skills').exec(function(err, user) {
     				return user;
     			});
     			outUsers = [];
@@ -266,7 +266,7 @@ module.exports = function (app) {
     protectedRoute.post('/addTreeToUser', async function (req, res){
     	var data = req.body;
     	var user = await helpers.findUser(req.decoded.username);
-    	var tree = await Tree.findOne({"name": data.value},  function (err, tree) {
+            var tree = await Tree.findOne({"name": data.value}).exec(function (err, tree) {
     		if (err) throw err;
     		return tree;
     	});
@@ -350,7 +350,7 @@ module.exports = function (app) {
                 });
             }
 
-    		user.save(function (err) {if (err) throw err;});
+    		await user.save();
 
     		for (var i = 0; i < data.trainings.length; ++i) {
     			var apprTraining = new ApprovableTraining({
@@ -365,7 +365,7 @@ module.exports = function (app) {
     				language: data.trainings[i].language
     			});
 
-    			apprTraining.save(function (err) {if (err) throw err;});
+    			await apprTraining.save();
     		}
 
     		res.json({
@@ -421,19 +421,19 @@ module.exports = function (app) {
                 user.skills.find(obj => obj.name == data.children[i].name).parents.push(data.name);
             }*/
 
-            user.save(function (err) {if (err) throw err;});
+            await user.save();
 
     		for (var i = 0; i < data.parents.length; ++i) {
-    			var apprParent = await ApprovableSkill.find({
-    				name: data.parents[i].name
-    			}, function (err, skill) {
-    				if (err) throw err;
-    				return skill;
-    			});
+                    var apprParent = await ApprovableSkill.find({
+                            name: data.parents[i].name
+                    }).exec(function (err, skill) {
+                            if (err) throw err;
+                            return skill;
+                    });
 
     			if (apprParent != undefined) {
     				apprParent.children.push({name: data.name, minPoint: data.parents[i].minPoint, recommended: data.parents[i].recommended});
-    				apprParent.save(function (err) {if (err) throw err;});
+    				await apprParent.save();
     			}
     		}
 
@@ -451,7 +451,7 @@ module.exports = function (app) {
     			trainings: data.trainings
     		});
 
-    		apprSkill.save(function (err) {if (err) throw err;});
+    		await apprSkill.save();
 
     		res.json({
     			success: true
@@ -491,7 +491,7 @@ module.exports = function (app) {
     		}
     		});
 
-    		user.save(function (err) {if (err) throw err;});
+    		await user.save();
 
     		var tree = new ApprovableTree({
     			name: data.name,
@@ -501,7 +501,7 @@ module.exports = function (app) {
     			skillNames: sn
     		});
 
-    		tree.save(function (err) {if (err) throw err;});
+    		await tree.save();
 
     		res.json({
     			success: true
@@ -542,7 +542,7 @@ module.exports = function (app) {
                 }
             });
 
-            user.save(function (err) {if (err) throw err;});
+            await user.save();
 
             res.json({
                 success: true
@@ -617,7 +617,7 @@ module.exports = function (app) {
     		if (data.maxPoint < skill.achievedPoint) skill.achievedPoint = data.maxPoint;
 
     		//user.skills.find(obj => obj.name == data.name) = skill;
-    		user.save(function (err) {if (err) throw err;});
+    		await user.save();
 
             res.json({
                 success: true
@@ -641,7 +641,7 @@ module.exports = function (app) {
             });
         } else if (user.trees.find(obj => obj.name == data.name) != undefined) {
             user.trees = user.trees.filter(obj => obj.name != data.name);
-            user.save(function (err) {if (err) throw err;});
+            await user.save();
 
             res.json({
                 success: true
@@ -657,12 +657,12 @@ module.exports = function (app) {
     // Search for trees to add while typing
     protectedRoute.post('/gettree', async function (req, res) {
     		var data = req.body;
-    		var foundTree = await Tree.findOne({
-    					"name": data.name
-    			}, function (err, tree) {
-    					if (err) throw err;
-    			return tree;
-    		});
+        var foundTree = await Tree.findOne({
+                                        "name": data.name
+                        }).exec(function (err, tree) {
+                                        if (err) throw err;
+                        return tree;
+                });
     		res.json(foundTree);
     });
 
@@ -679,15 +679,15 @@ module.exports = function (app) {
     		});
     	} else {
     		user.trees.find(obj => obj.name == data.treeName).skillNames.push(data.name);
-    		user.save(function (err) {if (err) throw err;});
+    		await user.save();
     	}
     });
 
     // gets the skilldata of a skillname
     protectedRoute.post('/skilldata', function(req, res) {
-    	Skill.findOne({
-    		name: req.body.name
-    	}, async function(err, skilldata) {
+        Skill.findOne({
+            name: req.body.name
+        }).exec(async function(err, skilldata) {
     		if(err) throw err;
 
     		if(!skilldata){
@@ -719,12 +719,12 @@ module.exports = function (app) {
     		user.focusArea.name = data.focusArea;
     		user.mainTree = data.mainTree;
 
-    		var mainTree = await Tree.findOne({
-    			name: user.mainTree,
-    		}, function (err, tree) {
-    			if (err) throw err;
-    			return tree;
-    		});
+        var mainTree = await Tree.findOne({
+                name: user.mainTree,
+        }).exec(function (err, tree) {
+                if (err) throw err;
+                return tree;
+        });
 
     		await helpers.sortAndAddTreeToUser(mainTree, user);
 
@@ -749,7 +749,7 @@ module.exports = function (app) {
     		for (var i = 0; i < data.length; ++i) user.skills[i].achievedPoint = data[i].achievedPoint;
 
     		if (user.willingToTeach) {
-    			var globalSkills = await Skill.find({}, function(err, skills) {
+                            var globalSkills = await Skill.find({}).exec(function(err, skills) {
     		        if (err) throw err;
     				return skills;
     		    });
@@ -774,11 +774,11 @@ module.exports = function (app) {
                         }
                     }
     			});
-    			globalSkills.forEach(function (skill) {
-    				skill.save(function (err) {if (err) throw err;});
-    			});
+                        globalSkills.forEach(async function (skill) {
+                                await skill.save();
+                        });
     		}
-    		user.save(function (err) {if (err) throw err;});
+    		await user.save();
     		res.json({
     			success: true,
     		});
@@ -842,7 +842,7 @@ module.exports = function (app) {
     										achievedPoint: userskill.achievedPoint,
     										email: user.email  });
 
-    				skill.save(function (err) {if (err) throw err;});
+    				await skill.save();
 
     				res.json({
     					succes: true,
@@ -868,7 +868,7 @@ module.exports = function (app) {
     										achievedPoint: userskill.achievedPoint,
     										email: user.email  });
 
-    				skill.save(function (err) {if (err) throw err;});
+    				await skill.save();
 
     				res.json({
     					succes: true,
@@ -893,7 +893,7 @@ module.exports = function (app) {
     				skill.advancedRequests.push({	username: user.username,
     										achievedPoint: userskill.achievedPoint,
     										email: user.email  });
-    				skill.save(function (err) {if (err) throw err;});
+    				await skill.save();
     				res.json({
     					succes: true,
     					message: 'Added request.',
@@ -932,7 +932,7 @@ module.exports = function (app) {
     		if (user.skills.find(obj => obj.name == data.skillName).endorsement == undefined) user.skills.find(obj => obj.name == data.skillName).endorsement = [];
     		if (user.skills.find(obj => obj.name == data.skillName).endorsement.find(obj => obj == req.decoded.username) == undefined) {
     			user.skills.find(obj => obj.name == data.skillName).endorsement.push(req.decoded.username);
-    			user.save(function (err) {if (err) throw err;});
+    			await user.save();
 
     			res.json({
                     endorsement: user.skills.find(obj => obj.name == data.skillName).endorsement,
@@ -962,7 +962,7 @@ module.exports = function (app) {
     		  });
     	  } else {
     		  user.hashData = pbkdf2.hashPassword(data.newPassword);
-    		  user.save(function (err) {if (err) throw err;});
+    		  await user.save();
 
     		  res.json({
     			  success: true
@@ -983,7 +983,7 @@ module.exports = function (app) {
         });
       } else {
     	  user.location = data.location;
-    	  user.save(function (err) {if (err) throw err;});
+    	  await user.save();
 
     	  res.json({
     	  	success: true
@@ -1002,7 +1002,7 @@ module.exports = function (app) {
         });
       } else {
     	  user.email = data.email;
-    	  user.save(function (err) {if (err) throw err;});
+    	  await user.save();
 
     	  res.json({
     	  	success: true
@@ -1020,7 +1020,7 @@ module.exports = function (app) {
         });
       } else {
     	  user.willingToTeach = data.help;
-    	  user.save(function (err) {if (err) throw err;});
+    	  await user.save();
 
     	  res.json({
     	  	success: true

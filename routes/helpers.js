@@ -109,9 +109,6 @@ async function sortTree(skillArray){
 async function sortAndAddTreeToUser(treeToSort, user){
     var skills = await Skill.find({
         name: treeToSort.skillNames,
-    }, function (err, skills) {
-        if (err) throw err;
-        return skills;
     });
 
     var sn = await sortTree(skills);
@@ -128,7 +125,7 @@ async function sortAndAddTreeToUser(treeToSort, user){
             user.skills.push(skill);
         }});
 
-    user.save(function (err) {if (err) throw err;});
+    await user.save();
     return;
 }
 
@@ -137,9 +134,6 @@ async function sortAndAddTreeToUser(treeToSort, user){
 async function findSkillByName(qname){
     var skillToReturn = await Skill.findOne({
         "name": qname
-    }, function (err, parent) {
-        if (err) throw err;
-        return skillToReturn;
     });
     return skillToReturn;
 }
@@ -147,9 +141,6 @@ async function findSkillByName(qname){
 async function findUser(unm) {
     var user = await User.findOne({
         username: unm,
-    }, function (err, user) {
-        if (err) throw err;
-        return user;
     });
     return user;
 }
